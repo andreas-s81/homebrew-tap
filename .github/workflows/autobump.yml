@@ -20,7 +20,8 @@ defaults:
 
 jobs:
   autobump:
-    runs-on: ubuntu-latest
+    # `brew bump` audits the new cask, which mounts the DMG with `hdiutil` (macOS only). Same image as tests.yml.
+    runs-on: xcode-27
     permissions:
       contents: write
       pull-requests: write
