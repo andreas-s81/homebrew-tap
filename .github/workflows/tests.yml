@@ -6,6 +6,8 @@ on:
     branches:
       - main
   pull_request:
+  # Dispatched by autobump.yml on bump branches: PRs opened with GITHUB_TOKEN do not trigger `pull_request` runs.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -56,12 +58,28 @@ jobs:
           ADDED_FORMULAE: ${{ steps.packages-detect.outputs.added_formulae }}
           DELETED_FORMULAE: ${{ steps.packages-detect.outputs.deleted_formulae }}
 
+      # No PR to diff against on dispatch, so test (audit, install, uninstall) every cask in the tap.
+      - name: List casks to test
+        id: dispatch-casks
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAP_NAME: ${{ steps.set-up-homebrew.outputs.tap-name }}
+        run: |
+          casks=()
+          for f in "$(brew --repository "$TAP_NAME")"/Casks/*.rb; do
+            casks+=("$TAP_NAME/$(basename "$f" .rb)")
+          done
+          echo "testing_casks=$(IFS=,; echo "${casks[*]}")" >> "$GITHUB_OUTPUT"
+
       - run: |
           brew test-bot --only-casks \
             --testing-casks="$TESTING_CASKS" \
             --added-casks="$ADDED_CASKS"
         if: >-
-          !cancelled() && steps.packages-detect.outcome == 'success' && steps.packages-detect.outputs.testing_casks != ''
+          !cancelled() && (
+            (steps.packages-detect.outcome == 'success' && steps.packages-detect.outputs.testing_casks != '') ||
+            steps.dispatch-casks.outputs.testing_casks != ''
+          )
         env:
-          TESTING_CASKS: ${{ steps.packages-detect.outputs.testing_casks }}
+          TESTING_CASKS: ${{ steps.packages-detect.outputs.testing_casks || steps.dispatch-casks.outputs.testing_casks }}
           ADDED_CASKS: ${{ steps.packages-detect.outputs.added_casks }}
