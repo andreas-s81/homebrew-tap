@@ -28,8 +28,13 @@ cask "chrono"
 
 ## Maintaining
 
-- A new Chrono release (`v*` tag, published by Chrono's release workflow) is picked up by the daily
-  `brew bump` workflow, which opens a PR that updates `version` and `sha256`. It can also be run by hand from the
-  Actions tab.
-- `brew test-bot` checks every PR. Casks need no bottles, so a passing cask PR can be merged directly.
-- Local checks: `brew style Casks/chrono.rb` and `brew audit --cask --strict --online andreas-s81/tap/chrono`.
+- **First release:** the cask ships with a placeholder `sha256`. After `v0.1.0` is published, paste the hash from
+  its `Chrono-0.1.0.dmg.sha256` asset into `Casks/chrono.rb`, then check it:
+  `brew livecheck --cask andreas-s81/tap/chrono` and `brew audit --cask --strict --online andreas-s81/tap/chrono`.
+- **Later releases:** the daily `brew bump` workflow (also runnable from the Actions tab) opens a PR that updates
+  `version` and `sha256`. In the repository settings, enable *Actions → General → Allow GitHub Actions to create and
+  approve pull requests* or it fails with a 403. PRs opened with `GITHUB_TOKEN` do not start other workflows, so
+  bump PRs get no `brew test-bot` run. Run `brew audit` locally, or use a PAT for the bump step.
+- `brew test-bot` checks every other PR on the `xcode-27` runner (macOS 27). Casks need no bottles, so a passing
+  cask PR can be merged directly.
+- Local style check: `brew style Casks/chrono.rb`.

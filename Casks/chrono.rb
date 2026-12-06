@@ -1,7 +1,7 @@
 cask "chrono" do
   version "0.1.0"
-  # Placeholder until the first release exists. Fill in with the contents of the release's
-  # `Chrono-<version>.dmg.sha256` asset, or let `brew bump` open the PR that does it.
+  # PLACEHOLDER until v0.1.0 is released: paste the hash from the release's `Chrono-0.1.0.dmg.sha256` asset.
+  # `brew bump` only acts on versions newer than this one, so later releases are bumped automatically.
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
 
   url "https://github.com/andreas-s81/Chrono/releases/download/v#{version}/Chrono-#{version}.dmg"
