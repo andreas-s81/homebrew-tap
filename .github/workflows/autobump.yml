@@ -23,6 +23,7 @@ jobs:
     # `brew bump` audits the new cask, which mounts the DMG with `hdiutil` (macOS only). Same image as tests.yml.
     runs-on: xcode-27
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -36,20 +37,23 @@ jobs:
 
       - name: Bump formulae and casks
         env:
-          # PRs opened with GITHUB_TOKEN do not start other workflows, so test-bot would never run and auto-merge
-          # would wait forever. Set a BUMP_TOKEN secret (PAT with contents + pull requests write) to avoid that.
-          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.BUMP_TOKEN || secrets.GITHUB_TOKEN }}
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_GIT_COMMITTER_NAME: ${{ steps.git_setup.outputs.name }}
           HOMEBREW_GIT_COMMITTER_EMAIL: ${{ steps.git_setup.outputs.email }}
           TAP_NAME: ${{ steps.set-up-homebrew.outputs.tap-name }}
         run: brew bump --no-fork --open-pr --bump-synced --tap="$TAP_NAME"
 
-      - name: Enable auto-merge on bump PRs
+      # PRs opened with GITHUB_TOKEN do not start other workflows, but `workflow_dispatch` is exempt. Dispatch test-bot
+      # on each new bump branch (its check run attaches to the PR head commit), then merge once it passes.
+      - name: Test and auto-merge bump PRs
         env:
-          GH_TOKEN: ${{ secrets.BUMP_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
-            --jq '.[] | select(.headRefName | startswith("bump-")) | .number' |
-            while read -r pr; do
+            --jq '.[] | select(.headRefName | startswith("bump-")) | [.number, .headRefName] | @tsv' |
+            while IFS=$'\t' read -r pr branch; do
+              if [ -z "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId')" ]; then
+                gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+              fi
               gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --auto --squash
             done
