@@ -71,10 +71,17 @@ jobs:
           done
           echo "testing_casks=$(IFS=,; echo "${casks[*]}")" >> "$GITHUB_OUTPUT"
 
+      # `hdiutil attach` on the hosted runner sometimes fails on a sound DMG ("Resource busy", "no mountable file
+      # systems"), which fails both the audit and the install: try the whole cask test up to three times.
       - run: |
-          brew test-bot --only-casks \
-            --testing-casks="$TESTING_CASKS" \
-            --added-casks="$ADDED_CASKS"
+          for attempt in 1 2 3; do
+            brew test-bot --only-casks \
+              --testing-casks="$TESTING_CASKS" \
+              --added-casks="$ADDED_CASKS" && exit 0
+            [ "$attempt" -lt 3 ] || exit 1
+            echo "::warning::Cask test failed (attempt $attempt of 3), trying again"
+            sleep 10
+          done
         if: >-
           !cancelled() && (
             (steps.packages-detect.outcome == 'success' && steps.packages-detect.outputs.testing_casks != '') ||
