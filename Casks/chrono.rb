@@ -1,6 +1,6 @@
 cask "chrono" do
-  version "0.2.0"
-  sha256 "a372fd2ec00c57476febc46558df112b327ea9e481434b18a0742e4c7e9f871c"
+  version "0.4.0"
+  sha256 "40b4f467a4289d86aae999381d09f61724269d2cd272121eb6563d98a2993481"
 
   url "https://github.com/andreas-s81/Chrono/releases/download/v#{version}/Chrono-#{version}.dmg"
   name "Chrono"
